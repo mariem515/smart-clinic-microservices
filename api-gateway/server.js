@@ -15,32 +15,65 @@ const PORT = 3000;
 app.use(cors());
 app.use(express.json());
 
-// REST
+// =====================
+// REST ROUTES
+// =====================
+
 app.get("/", (req, res) => {
-  res.json({ message: "Smart Clinic API Gateway is running" });
+  res.json({
+    message: "Smart Clinic API Gateway is running",
+  });
 });
 
-app.get("/patients", (req, res) => {
-  res.json(patientClient.getAllPatients());
+app.get("/patients", async (req, res) => {
+  try {
+    const patients = await patientClient.getAllPatients();
+    res.json(patients);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
-app.get("/patients/:id", (req, res) => {
-  res.json(patientClient.getPatientById(req.params.id));
+app.get("/patients/:id", async (req, res) => {
+  try {
+    const patient = await patientClient.getPatientById(req.params.id);
+    res.json(patient);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
-app.post("/patients", (req, res) => {
-  res.status(201).json(patientClient.createPatient(req.body));
+app.post("/patients", async (req, res) => {
+  try {
+    const patient = await patientClient.createPatient(req.body);
+    res.status(201).json(patient);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
-app.get("/appointments", (req, res) => {
-  res.json(appointmentClient.getAllAppointments());
+app.get("/appointments", async (req, res) => {
+  try {
+    const appointments = await appointmentClient.getAllAppointments();
+    res.json(appointments);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
-app.post("/appointments", (req, res) => {
-  res.status(201).json(appointmentClient.createAppointment(req.body));
+app.post("/appointments", async (req, res) => {
+  try {
+    const appointment = await appointmentClient.createAppointment(req.body);
+    res.status(201).json(appointment);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
-// GraphQL
+// =====================
+// GRAPHQL
+// =====================
+
 async function startServer() {
   const apolloServer = new ApolloServer({
     typeDefs,
@@ -51,7 +84,12 @@ async function startServer() {
 
   await apolloServer.start();
 
-  app.use("/graphql", cors(), express.json(), expressMiddleware(apolloServer));
+  app.use(
+    "/graphql",
+    cors(),
+    express.json(),
+    expressMiddleware(apolloServer)
+  );
 
   app.listen(PORT, () => {
     console.log(`API Gateway running on http://localhost:${PORT}`);

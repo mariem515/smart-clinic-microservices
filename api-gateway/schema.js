@@ -41,21 +41,27 @@ type Mutation {
 
 const resolvers = {
   Query: {
-    getAllPatients: () => patientClient.getAllPatients(),
+    getAllPatients: async () => {
+      return await patientClient.getAllPatients();
+    },
 
-    getPatient: (_, { id }) =>
-      patientClient.getPatientById(id),
+    getPatient: async (_, { id }) => {
+      return await patientClient.getPatientById(id);
+    },
 
-    getAllAppointments: () =>
-      appointmentClient.getAllAppointments(),
+    getAllAppointments: async () => {
+      return await appointmentClient.getAllAppointments();
+    },
   },
 
   Mutation: {
-    createPatient: (_, args) =>
-      patientClient.createPatient(args),
+    createPatient: async (_, args) => {
+      return await patientClient.createPatient(args);
+    },
 
-    createAppointment: (_, args) =>
-      appointmentClient.createAppointment(args),
+    createAppointment: async (_, args) => {
+      return await appointmentClient.createAppointment(args);
+    },
   },
 };
 

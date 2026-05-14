@@ -1,11 +1,22 @@
 const express = require("express");
 const cors = require("cors");
+const { Kafka } = require("kafkajs");
 
 const app = express();
 const PORT = 4003;
 
 app.use(cors());
 app.use(express.json());
+
+// Kafka Consumer
+const kafka = new Kafka({
+  clientId: "notification-service",
+  brokers: ["localhost:9092"],
+});
+
+const consumer = kafka.consumer({
+  groupId: "notification-group",
+});
 
 // Stockage temporaire des notifications
 let notifications = [
@@ -15,6 +26,36 @@ let notifications = [
     type: "INFO",
   },
 ];
+
+// Connexion Kafka + écoute des événements
+async function startConsumer() {
+  await consumer.connect();
+  console.log("Kafka Consumer connected");
+
+  await consumer.subscribe({
+    topic: "appointment-created",
+    fromBeginning: true,
+  });
+
+  await consumer.run({
+    eachMessage: async ({ topic, partition, message }) => {
+      const data = JSON.parse(message.value.toString());
+
+      const notification = {
+        id: Date.now(),
+        message: `Rendez-vous créé pour le patient ${data.patientId} avec ${data.doctor} le ${data.date}`,
+        type: "APPOINTMENT_CREATED",
+      };
+
+      notifications.push(notification);
+
+      console.log("New notification received from Kafka:");
+      console.log(notification);
+    },
+  });
+}
+
+startConsumer();
 
 // Route de test
 app.get("/", (req, res) => {
@@ -26,24 +67,6 @@ app.get("/", (req, res) => {
 // Récupérer toutes les notifications
 app.get("/notifications", (req, res) => {
   res.json(notifications);
-});
-
-// Simuler la réception d’un événement Kafka
-app.post("/simulate-appointment-created", (req, res) => {
-  const { patientId, date, doctor } = req.body;
-
-  const notification = {
-    id: Date.now(),
-    message: `Rendez-vous créé pour le patient ${patientId} avec ${doctor} le ${date}`,
-    type: "APPOINTMENT_CREATED",
-  };
-
-  notifications.push(notification);
-
-  res.status(201).json({
-    message: "Notification created from simulated Kafka event",
-    notification,
-  });
 });
 
 app.listen(PORT, () => {
